@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Implementación ZUMA × Spicy — TO DO + Gantt</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #0a0a0a;
+    --bg-secondary: #141414;
+    --bg-tertiary: #1c1c1c;
+    --bg-card: #161616;
+    --bg-card-hover: #1f1f1f;
+    --border: #2a2a2a;
+    --border-strong: #3a3a3a;
+    --text-primary: #ffffff;
+    --text-secondary: #b0b0b0;
+    --text-tertiary: #707070;
+
+    --spicy-red: #e63946;
+    --spicy-red-soft: rgba(230, 57, 70, 0.12);
+    --spicy-red-border: rgba(230, 57, 70, 0.35);
+    --spicy-green: #2ecc71;
+    --spicy-green-soft: rgba(46, 204, 113, 0.14);
+    --spicy-green-border: rgba(46, 204, 113, 0.4);
+
+    /* Track colors */
+    --track-a: #ff453a;
+    --track-b: #5fa0fb;
+    --track-c: #fbbc04;
+    --track-d: #b794f6;
+    --track-e: #ff7a59;
+    --track-f: #2ecc71;
+    --track-g: #67e8f9;
+
+    --weekend: rgba(255, 255, 255, 0.025);
+    --today-line: rgba(46, 204, 113, 0.6);
+    --golive-line: rgba(230, 57, 70, 0.7);
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .logo-spicy {
+    height: 84px;
+    width: auto;
+    object-fit: contain;
+  }
+  .header-divider {
+    width: 1px;
+    height: 50px;
+    background: var(--border-strong);
+  }
+  .header-title h1 {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 2px;
+  }
+  .header-title p {
+    font-size: 13px;
+    color: var(--text-tertiary);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .header-right { text-align: right; }
+  .header-right .label {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  .header-right .value {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--spicy-red);
+    letter-spacing: -0.01em;
+  }
+  .header-right .sub {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-top: 2px;
+  }
+
+  /* OVERVIEW */
+  .overview {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 26px 28px;
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .overview::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: var(--spicy-green);
+  }
+  .overview h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+  .overview p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+  }
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-top: 20px;
+  }
+  .overview-pill {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .overview-pill.critical {
+    border-color: var(--spicy-red-border);
+    background: linear-gradient(180deg, var(--bg-tertiary) 0%, rgba(230, 57, 70, 0.04) 100%);
+  }
+  .overview-pill .pill-label {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+  .overview-pill.critical .pill-label {
+    color: var(--spicy-red);
+  }
+  .overview-pill .pill-value {
+    font-size: 16px;
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  .overview-pill .pill-sub {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 2px;
+  }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 600;
+    margin-bottom: 16px;
+    padding-left: 4px;
+    margin-top: 8px;
+  }
+
+  /* VIEW TOGGLE */
+  .view-toggle {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px;
+    width: fit-content;
+  }
+  .view-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .view-btn:hover {
+    color: var(--text-primary);
+  }
+  .view-btn.active {
+    background: var(--spicy-red);
+    color: white;
+  }
+
+  /* TRACK FILTER */
+  .track-filter {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .track-filter-label {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    margin-right: 8px;
+  }
+  .track-chip {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .track-chip:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+  .track-chip.inactive {
+    opacity: 0.4;
+  }
+  .track-chip-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  /* ============== TODO VIEW ============== */
+  .view-section { display: none; }
+  .view-section.active { display: block; }
+
+  .track-section {
+    margin-bottom: 32px;
+  }
+  .track-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 14px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .track-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .track-marker {
+    width: 6px;
+    height: 24px;
+    border-radius: 2px;
+  }
+  .track-name {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .track-letter {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: var(--bg-tertiary);
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .track-progress {
+    font-size: 12px;
+    color: var(--text-tertiary);
+  }
+  .track-progress strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .task-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    transition: all 0.15s ease;
+    cursor: pointer;
+  }
+  .task-item:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-card-hover);
+  }
+  .task-item.completed {
+    opacity: 0.55;
+  }
+  .task-item.completed .task-name {
+    text-decoration: line-through;
+    color: var(--text-tertiary);
+  }
+  .task-item.is-critical {
+    border-left: 3px solid var(--spicy-red);
+  }
+  .task-item.is-milestone {
+    border-left: 3px solid var(--spicy-green);
+  }
+
+  .task-checkbox {
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    background: transparent;
+  }
+  .task-item:hover .task-checkbox {
+    border-color: var(--text-secondary);
+  }
+  .task-item.completed .task-checkbox {
+    background: var(--spicy-green);
+    border-color: var(--spicy-green);
+  }
+  .task-item.completed .task-checkbox::after {
+    content: '';
+    width: 5px;
+    height: 9px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+
+  .task-content {
+    flex: 1;
+    min-width: 0;
+  }
+  .task-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+    line-height: 1.4;
+  }
+  .task-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .task-tag {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border: 1px solid transparent;
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    border-color: var(--border);
+  }
+  .task-tag.tag-owner-spicy {
+    background: var(--spicy-red-soft);
+    color: var(--spicy-red);
+    border-color: var(--spicy-red-border);
+  }
+  .task-tag.tag-owner-zuma {
+    background: rgba(95, 160, 251, 0.12);
+    color: #5fa0fb;
+    border-color: rgba(95, 160, 251, 0.35);
+  }
+  .task-tag.tag-owner-mixed {
+    background: var(--spicy-green-soft);
+    color: var(--spicy-green);
+    border-color: var(--spicy-green-border);
+  }
+  .task-tag.tag-critical {
+    background: var(--spicy-red-soft);
+    color: var(--spicy-red);
+    border-color: var(--spicy-red-border);
+  }
+  .task-tag.tag-milestone {
+    background: var(--spicy-green-soft);
+    color: var(--spicy-green);
+    border-color: var(--spicy-green-border);
+  }
+  .task-dates {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-left: auto;
+  }
+  .task-dates strong {
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  /* ============== GANTT VIEW ============== */
+  .gantt-wrapper {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    overflow-x: auto;
+    overflow-y: visible;
+  }
+  .gantt {
+    min-width: 1100px;
+    position: relative;
+  }
+
+  /* Date header */
+  .gantt-header {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 4px;
+    position: sticky;
+    top: 0;
+    background: var(--bg-secondary);
+    z-index: 5;
+  }
+  .gantt-header-label {
+    padding: 10px 14px 12px;
+    font-size: 11px;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+  }
+  .gantt-dates {
+    display: grid;
+    /* Set dynamically via JS */
+    position: relative;
+  }
+  .gantt-date {
+    padding: 6px 0 8px;
+    text-align: center;
+    font-size: 10px;
+    color: var(--text-tertiary);
+    border-right: 1px solid rgba(255,255,255,0.04);
+    position: relative;
+  }
+  .gantt-date.is-weekend {
+    background: var(--weekend);
+  }
+  .gantt-date.is-today {
+    color: var(--spicy-green);
+    font-weight: 700;
+  }
+  .gantt-date.is-golive {
+    color: var(--spicy-red);
+    font-weight: 700;
+  }
+  .gantt-date .day-num {
+    font-size: 13px;
+    color: var(--text-secondary);
+    display: block;
+    font-weight: 500;
+    margin-top: 2px;
+  }
+  .gantt-date.is-today .day-num {
+    color: var(--spicy-green);
+  }
+  .gantt-date.is-golive .day-num {
+    color: var(--spicy-red);
+  }
+
+  /* Track separator */
+  .gantt-track-separator {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    background: var(--bg-tertiary);
+    border-top: 1px solid var(--border);
+  }
+  .gantt-track-separator-label {
+    padding: 8px 14px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .gantt-track-separator-letter {
+    font-size: 10px;
+    color: var(--text-tertiary);
+    background: var(--bg-card);
+    padding: 2px 7px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+  }
+  .gantt-track-separator-bg {
+    background: repeating-linear-gradient(
+      to right,
+      transparent,
+      transparent calc(100% / 28 - 1px),
+      rgba(255,255,255,0.04) calc(100% / 28 - 1px),
+      rgba(255,255,255,0.04) calc(100% / 28)
+    );
+  }
+
+  /* Row */
+  .gantt-row {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    transition: background 0.15s ease;
+  }
+  .gantt-row:hover {
+    background: rgba(255,255,255,0.02);
+  }
+  .gantt-row.hidden { display: none; }
+
+  .gantt-task-label {
+    padding: 10px 14px;
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+  }
+  .gantt-task-label .task-color-bar {
+    width: 3px;
+    align-self: stretch;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .gantt-task-label .task-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .gantt-task-label .task-text-name {
+    color: var(--text-primary);
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+  .gantt-task-label .task-text-owner {
+    font-size: 10px;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .gantt-bar-area {
+    position: relative;
+    min-height: 44px;
+    background: repeating-linear-gradient(
+      to right,
+      transparent,
+      transparent calc(100% / 28 - 1px),
+      rgba(255,255,255,0.04) calc(100% / 28 - 1px),
+      rgba(255,255,255,0.04) calc(100% / 28)
+    );
+  }
+  .gantt-bar-area .weekend-overlay {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: var(--weekend);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .gantt-bar {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 24px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    font-size: 10px;
+    color: white;
+    font-weight: 600;
+    overflow: hidden;
+    white-space: nowrap;
+    z-index: 2;
+    transition: filter 0.15s ease, transform 0.15s ease;
+    cursor: pointer;
+  }
+  .gantt-bar:hover {
+    filter: brightness(1.15);
+    z-index: 3;
+  }
+  .gantt-bar.completed {
+    opacity: 0.4;
+  }
+  .gantt-bar.is-milestone {
+    width: 28px !important;
+    height: 28px;
+    border-radius: 4px;
+    transform: translateY(-50%) rotate(45deg);
+    padding: 0;
+    justify-content: center;
+    background: var(--spicy-green) !important;
+  }
+  .gantt-bar.is-milestone-critical {
+    background: var(--spicy-red) !important;
+  }
+  .gantt-bar.is-milestone .gantt-bar-text {
+    transform: rotate(-45deg);
+    font-size: 14px;
+  }
+
+  .gantt-bar.bar-track-a { background: var(--track-a); }
+  .gantt-bar.bar-track-b { background: var(--track-b); }
+  .gantt-bar.bar-track-c { background: var(--track-c); color: #1a1a1a; }
+  .gantt-bar.bar-track-d { background: var(--track-d); }
+  .gantt-bar.bar-track-e { background: var(--track-e); }
+  .gantt-bar.bar-track-f { background: var(--track-f); }
+  .gantt-bar.bar-track-g { background: var(--track-g); color: #1a1a1a; }
+
+  /* Marker lines */
+  .gantt-marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1.5px;
+    z-index: 4;
+    pointer-events: none;
+  }
+  .gantt-marker.today {
+    background: var(--today-line);
+    box-shadow: 0 0 0 1px rgba(46, 204, 113, 0.15);
+  }
+  .gantt-marker.golive {
+    background: var(--golive-line);
+    box-shadow: 0 0 0 1px rgba(230, 57, 70, 0.15);
+  }
+  .gantt-marker-label {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 2px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .gantt-marker.today .gantt-marker-label {
+    background: var(--spicy-green);
+    color: #0a0a0a;
+  }
+  .gantt-marker.golive .gantt-marker-label {
+    background: var(--spicy-red);
+    color: white;
+  }
+
+  /* Legend */
+  .gantt-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 18px;
+    padding: 16px 20px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .gantt-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .gantt-legend-swatch {
+    width: 16px;
+    height: 12px;
+    border-radius: 3px;
+  }
+  .gantt-legend-swatch.milestone {
+    width: 12px;
+    height: 12px;
+    transform: rotate(45deg);
+    background: var(--spicy-green);
+  }
+  .gantt-legend-swatch.line-today {
+    width: 2px;
+    height: 16px;
+    background: var(--spicy-green);
+  }
+  .gantt-legend-swatch.line-golive {
+    width: 2px;
+    height: 16px;
+    background: var(--spicy-red);
+  }
+
+  /* CRITICAL PATH PANEL */
+  .critical-panel {
+    background: var(--bg-secondary);
+    border: 1px solid var(--spicy-red-border);
+    border-radius: 12px;
+    padding: 22px 26px;
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .critical-panel::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: var(--spicy-red);
+  }
+  .critical-panel h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .critical-panel h3 .badge {
+    font-size: 10px;
+    background: var(--spicy-red);
+    color: white;
+    padding: 3px 9px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+  }
+  .critical-panel ul {
+    list-style: none;
+    padding: 0;
+  }
+  .critical-panel li {
+    font-size: 13px;
+    color: var(--text-secondary);
+    padding: 6px 0 6px 22px;
+    position: relative;
+    line-height: 1.6;
+  }
+  .critical-panel li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 13px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--spicy-red);
+  }
+  .critical-panel li strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    color: var(--text-tertiary);
+    font-size: 12px;
+  }
+  .footer strong { color: var(--text-secondary); }
+  .footer .green-accent { color: var(--spicy-green); }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .container { padding: 20px 16px 60px; }
+    .header { flex-direction: column; align-items: flex-start; }
+    .header-right { text-align: left; }
+    .logo-spicy { height: 60px; }
+    .gantt-header, .gantt-row, .gantt-track-separator {
+      grid-template-columns: 220px 1fr;
+    }
+    .gantt-task-label { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <img src="spicylogo-claro.png" alt="Spicy Creative Content" class="logo-spicy">
+      <div class="header-divider"></div>
+      <div class="header-title">
+        <h1>Implementación — ZUMA</h1>
+        <p>Programa Zúmate · Roadmap Mes 1</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="label">Go-live</div>
+      <div class="value">15 mayo</div>
+      <div class="sub">12 días desde hoy</div>
+    </div>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="overview">
+    <h2>Plan de implementación</h2>
+    <p>Para llegar al 15 de mayo con todo al aire ejecutamos 7 tracks en paralelo. La prioridad inmediata esta semana es el After Movie de F1 (el evento ya ocurrió y el contenido pierde frescura cada día). En paralelo arrancamos el camino crítico que es la landing page de Zúmate, los accesos a cuentas publicitarias, y la definición de promociones con los Centros de Servicio. Las creatividades para el resto de las verticales se editan en la semana del 7 al 12 de mayo, y el setup de pauta cierra entre el 13 y 14 de mayo para go-live el viernes 15.</p>
+    <div class="overview-grid">
+      <div class="overview-pill critical">
+        <div class="pill-label">Urgente esta semana</div>
+        <div class="pill-value">After Movie F1</div>
+        <div class="pill-sub">Live 8 de mayo</div>
+      </div>
+      <div class="overview-pill">
+        <div class="pill-label">Camino crítico</div>
+        <div class="pill-value">Landing Zúmate</div>
+        <div class="pill-sub">Live 13 de mayo</div>
+      </div>
+      <div class="overview-pill">
+        <div class="pill-label">Total tareas</div>
+        <div class="pill-value">39 tareas</div>
+        <div class="pill-sub">7 tracks paralelos</div>
+      </div>
+      <div class="overview-pill">
+        <div class="pill-label">Go-live general</div>
+        <div class="pill-value">15 de mayo</div>
+        <div class="pill-sub">Viernes</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CRITICAL PATH -->
+  <div class="critical-panel">
+    <h3>Bloqueos críticos a resolver primero <span class="badge">Acción inmediata</span></h3>
+    <ul>
+      <li><strong>Brutos del evento F1 (lunes 4 de mayo).</strong> Sin ellos no podemos editar ni salir el 8. ZUMA debe enviar todo el material grabado del watch party el mismo lunes.</li>
+      <li><strong>Acceso a cuentas publicitarias (martes 5 de mayo).</strong> Auditar qué tiene ZUMA hoy y crear lo que falte (Meta Business Manager, Google Ads, TikTok Ads). Sin acceso completo no se configura tracking ni se levantan campañas.</li>
+      <li><strong>Brief funcional de la landing (lunes 4 de mayo).</strong> Es el camino crítico más largo (10 días de desarrollo). Cualquier atraso aquí mueve el go-live.</li>
+      <li><strong>Definición de promociones con CS1 y CS2 (jueves 8 de mayo).</strong> Sin la promo definida no hay copy ni creatividad para conversión, y son el 30% del presupuesto.</li>
+    </ul>
+  </div>
+
+  <!-- VIEW TOGGLE -->
+  <div class="view-toggle">
+    <button class="view-btn active" data-view="todo">TO DO list</button>
+    <button class="view-btn" data-view="gantt">Gantt</button>
+  </div>
+
+  <!-- TRACK FILTER -->
+  <div class="track-filter" id="track-filter">
+    <span class="track-filter-label">Tracks</span>
+    <button class="track-chip" data-track="all">Todos</button>
+    <button class="track-chip" data-track="A"><span class="track-chip-dot" style="background:var(--track-a);"></span>A · F1 After Movie</button>
+    <button class="track-chip" data-track="B"><span class="track-chip-dot" style="background:var(--track-b);"></span>B · Setup técnico</button>
+    <button class="track-chip" data-track="C"><span class="track-chip-dot" style="background:var(--track-c);"></span>C · Landing</button>
+    <button class="track-chip" data-track="D"><span class="track-chip-dot" style="background:var(--track-d);"></span>D · Creatividades</button>
+    <button class="track-chip" data-track="E"><span class="track-chip-dot" style="background:var(--track-e);"></span>E · Promociones</button>
+    <button class="track-chip" data-track="F"><span class="track-chip-dot" style="background:var(--track-f);"></span>F · Pauta</button>
+    <button class="track-chip" data-track="G"><span class="track-chip-dot" style="background:var(--track-g);"></span>G · Go-live</button>
+  </div>
+
+  <!-- ============== TODO VIEW ============== -->
+  <div class="view-section active" id="view-todo">
+    <div id="todo-container"></div>
+  </div>
+
+  <!-- ============== GANTT VIEW ============== -->
+  <div class="view-section" id="view-gantt">
+    <div class="gantt-wrapper">
+      <div class="gantt" id="gantt-container"></div>
+    </div>
+    <div class="gantt-legend">
+      <div class="gantt-legend-item"><div class="gantt-legend-swatch" style="background:var(--track-a);"></div><span>A · F1</span></div>
+      <div class="gantt-legend-item"><div class="gantt-legend-swatch" style="background:var(--track-b);"></div><span>B · Setup técnico</span></div>
+      <div class="gantt-legend-item"><div class="gantt-legend-swatch" style="background:var(--track-c);"></div><span>C · Landing</span></div>
+      <div class="gantt-legend-item"><div class="gantt-legend-swatch" style="background:var(--track-d);"></div><span>D · Creatividades</span></div>
+      <div class="gantt-legend-item"><div class="gantt-legend-swatch" style="background:var(--track-e);"></div><span>E · Promociones</span></div>
+      <div class="gantt-legend-item"><div class="gantt-legend-swatch" style="background:var(--track-f);"></div><span>F · Pauta</span></div>
+      <div class="gantt-legend-item"><div class="gantt-legend-swatch" style="background:var(--track-g);"></div><span>G · Go-live</span></div>
+      <div class="gantt-legend-item"><div class="gantt-legend-swatch milestone"></div><span>Milestone / hito</span></div>
+      <div class="gantt-legend-item"><div class="gantt-legend-swatch line-today"></div><span>Hoy (3 mayo)</span></div>
+      <div class="gantt-legend-item"><div class="gantt-legend-swatch line-golive"></div><span>Go-live (15 mayo)</span></div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    Plan de implementación elaborado por <strong>Spicy Creative Content</strong> para <strong>ZUMA</strong> · Programa <span class="green-accent">Zúmate</span> · Mes 1
+  </div>
+
+</div>
+
+<script>
+  // ============ DATA ============
+  const TRACKS = {
+    A: { name: 'F1 After Movie', color: 'var(--track-a)', class: 'bar-track-a' },
+    B: { name: 'Setup técnico', color: 'var(--track-b)', class: 'bar-track-b' },
+    C: { name: 'Landing page Zúmate', color: 'var(--track-c)', class: 'bar-track-c' },
+    D: { name: 'Creatividades', color: 'var(--track-d)', class: 'bar-track-d' },
+    E: { name: 'Promociones CS', color: 'var(--track-e)', class: 'bar-track-e' },
+    F: { name: 'Setup de pauta', color: 'var(--track-f)', class: 'bar-track-f' },
+    G: { name: 'Go-live + monitoreo', color: 'var(--track-g)', class: 'bar-track-g' }
+  };
+
+  const TASKS = [
+    // TRACK A
+    { id: 1, track: 'A', name: 'Recibir brutos del evento F1', owner: 'ZUMA', start: '2026-05-04', end: '2026-05-04', critical: true },
+    { id: 2, track: 'A', name: 'Edición after movie 30-60s + cortes 15s para Stories', owner: 'Spicy', start: '2026-05-05', end: '2026-05-06', critical: true },
+    { id: 3, track: 'A', name: 'Aprobación cliente — After Movie F1', owner: 'ZUMA', start: '2026-05-07', end: '2026-05-07', critical: true },
+    { id: 4, track: 'A', name: 'Setup pauta F1 (Meta + TikTok)', owner: 'Spicy', start: '2026-05-07', end: '2026-05-07', critical: true },
+    { id: 5, track: 'A', name: 'Go-live After Movie F1', owner: 'Spicy', start: '2026-05-08', end: '2026-05-08', critical: true, milestone: true },
+
+    // TRACK B
+    { id: 6, track: 'B', name: 'Auditar cuentas publicitarias existentes en ZUMA', owner: 'Spicy', start: '2026-05-04', end: '2026-05-04' },
+    { id: 7, track: 'B', name: 'Crear cuentas faltantes (Meta / Google / TikTok Ads)', owner: 'Mixto', start: '2026-05-05', end: '2026-05-06' },
+    { id: 8, track: 'B', name: 'Otorgar acceso de Spicy a Business Managers', owner: 'ZUMA', start: '2026-05-05', end: '2026-05-06' },
+    { id: 9, track: 'B', name: 'Configurar Meta Pixel + Conversions API', owner: 'Spicy', start: '2026-05-08', end: '2026-05-09' },
+    { id: 10, track: 'B', name: 'Configurar GA4 + Google Tag', owner: 'Spicy', start: '2026-05-08', end: '2026-05-09' },
+    { id: 11, track: 'B', name: 'Configurar TikTok Pixel + Events API', owner: 'Spicy', start: '2026-05-08', end: '2026-05-09' },
+    { id: 12, track: 'B', name: 'Validar tracking end-to-end con compras de prueba', owner: 'Spicy', start: '2026-05-12', end: '2026-05-13' },
+
+    // TRACK C
+    { id: 13, track: 'C', name: 'Brief funcional: estructura, módulos y formularios', owner: 'Mixto', start: '2026-05-04', end: '2026-05-04' },
+    { id: 14, track: 'C', name: 'Wireframe + flujo de registro promo y compra', owner: 'Spicy', start: '2026-05-05', end: '2026-05-06' },
+    { id: 15, track: 'C', name: 'Diseño visual + assets de la landing', owner: 'Spicy', start: '2026-05-06', end: '2026-05-08' },
+    { id: 16, track: 'C', name: 'Desarrollo (front + form + integración CRM)', owner: 'Spicy', start: '2026-05-07', end: '2026-05-12' },
+    { id: 17, track: 'C', name: 'QA: pruebas de formulario, validaciones y CRM', owner: 'Spicy', start: '2026-05-12', end: '2026-05-13' },
+    { id: 18, track: 'C', name: 'Aprobación final ZUMA + publicación en producción', owner: 'ZUMA', start: '2026-05-13', end: '2026-05-13', milestone: true },
+
+    // TRACK D
+    { id: 19, track: 'D', name: 'Recibir brutos de ZUMA por vertical (foto + video)', owner: 'ZUMA', start: '2026-05-04', end: '2026-05-07' },
+    { id: 20, track: 'D', name: 'Edición Aceiteras (4 piezas educativas)', owner: 'Spicy', start: '2026-05-07', end: '2026-05-11' },
+    { id: 21, track: 'D', name: 'Edición Centros de Servicio (autos + motos × 2 CS)', owner: 'Spicy', start: '2026-05-08', end: '2026-05-12' },
+    { id: 22, track: 'D', name: 'Edición Mayoristas (awareness + catálogo × 2)', owner: 'Spicy', start: '2026-05-08', end: '2026-05-12' },
+    { id: 23, track: 'D', name: 'Aprobación de creatividades por ZUMA', owner: 'ZUMA', start: '2026-05-12', end: '2026-05-13' },
+    { id: 24, track: 'D', name: 'Ajustes finales y exports por formato y red', owner: 'Spicy', start: '2026-05-13', end: '2026-05-14' },
+
+    // TRACK E
+    { id: 25, track: 'E', name: 'Reuniones con CS1 y CS2 — definir promoción', owner: 'Mixto', start: '2026-05-05', end: '2026-05-07' },
+    { id: 26, track: 'E', name: 'Definir mecánica, vigencia y método de canje', owner: 'ZUMA', start: '2026-05-07', end: '2026-05-08' },
+    { id: 27, track: 'E', name: 'Materiales legales y bases de la promoción', owner: 'ZUMA', start: '2026-05-08', end: '2026-05-11' },
+    { id: 28, track: 'E', name: 'Integrar promo en landing y creatividades', owner: 'Spicy', start: '2026-05-11', end: '2026-05-13' },
+
+    // TRACK F
+    { id: 29, track: 'F', name: 'Briefs de pauta por vertical (audiencias, KPIs, copy)', owner: 'Spicy', start: '2026-05-08', end: '2026-05-10' },
+    { id: 30, track: 'F', name: 'Crear campañas Aceiteras (Meta + TikTok + YouTube)', owner: 'Spicy', start: '2026-05-11', end: '2026-05-12' },
+    { id: 31, track: 'F', name: 'Crear campañas CS1 + CS2 (Meta + Google Search)', owner: 'Spicy', start: '2026-05-11', end: '2026-05-13' },
+    { id: 32, track: 'F', name: 'Crear campañas Mayorista 1 + 2 (Meta + Google)', owner: 'Spicy', start: '2026-05-12', end: '2026-05-13' },
+    { id: 33, track: 'F', name: 'Carga de creatividades aprobadas + copies finales', owner: 'Spicy', start: '2026-05-13', end: '2026-05-14' },
+    { id: 34, track: 'F', name: 'QA de campañas: presupuestos, geo, audiencias y tracking', owner: 'Spicy', start: '2026-05-14', end: '2026-05-14' },
+
+    // TRACK G
+    { id: 35, track: 'G', name: '🚀 Go-live general del plan de medios', owner: 'Spicy', start: '2026-05-15', end: '2026-05-15', critical: true, milestone: true },
+    { id: 36, track: 'G', name: 'Monitoreo intensivo primeras 72 horas', owner: 'Spicy', start: '2026-05-15', end: '2026-05-17' },
+    { id: 37, track: 'G', name: 'Optimización semana 1 (presupuestos, audiencias)', owner: 'Spicy', start: '2026-05-18', end: '2026-05-22' },
+    { id: 38, track: 'G', name: 'Reporte de medio mes a ZUMA', owner: 'Spicy', start: '2026-05-22', end: '2026-05-22', milestone: true },
+    { id: 39, track: 'G', name: 'Optimización continua y reporte de cierre de mes', owner: 'Spicy', start: '2026-05-23', end: '2026-05-31' },
+  ];
+
+  // ============ DATE UTILITIES ============
+  const RANGE_START = new Date('2026-05-03T00:00:00');
+  const RANGE_END = new Date('2026-05-31T00:00:00');
+  const TODAY = new Date('2026-05-03T00:00:00');
+  const GOLIVE = new Date('2026-05-15T00:00:00');
+  const TOTAL_DAYS = Math.round((RANGE_END - RANGE_START) / (1000 * 60 * 60 * 24)) + 1;
+
+  function parseDate(str) {
+    return new Date(str + 'T00:00:00');
+  }
+  function dayIndex(date) {
+    return Math.round((date - RANGE_START) / (1000 * 60 * 60 * 24));
+  }
+  function formatDateShort(date) {
+    const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    return days[date.getDay()];
+  }
+  function formatDateRange(s, e) {
+    const start = parseDate(s);
+    const end = parseDate(e);
+    const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    if (s === e) {
+      return `${start.getDate()} ${months[start.getMonth()]}`;
+    }
+    if (start.getMonth() === end.getMonth()) {
+      return `${start.getDate()}–${end.getDate()} ${months[start.getMonth()]}`;
+    }
+    return `${start.getDate()} ${months[start.getMonth()]} – ${end.getDate()} ${months[end.getMonth()]}`;
+  }
+  function isWeekend(date) {
+    const d = date.getDay();
+    return d === 0 || d === 6;
+  }
+  function dateKey(date) {
+    return date.toISOString().slice(0, 10);
+  }
+  function loadFromStorage() {
+    try {
+      const stored = localStorage.getItem('zuma-todo-state');
+      return stored ? JSON.parse(stored) : {};
+    } catch (e) { return {}; }
+  }
+  function saveToStorage(state) {
+    try { localStorage.setItem('zuma-todo-state', JSON.stringify(state)); } catch (e) {}
+  }
+
+  let completedTasks = loadFromStorage();
+  let activeTracks = new Set(['A','B','C','D','E','F','G']);
+
+  // ============ RENDER TODO ============
+  function renderTodo() {
+    const container = document.getElementById('todo-container');
+    container.innerHTML = '';
+
+    Object.keys(TRACKS).forEach(function(trackKey) {
+      if (!activeTracks.has(trackKey)) return;
+      const trackTasks = TASKS.filter(function(t) { return t.track === trackKey; });
+      const completed = trackTasks.filter(function(t) { return completedTasks[t.id]; }).length;
+      const total = trackTasks.length;
+
+      const section = document.createElement('div');
+      section.className = 'track-section';
+      section.innerHTML = `
+        <div class="track-header">
+          <div class="track-header-left">
+            <div class="track-marker" style="background:${TRACKS[trackKey].color};"></div>
+            <span class="track-letter">Track ${trackKey}</span>
+            <span class="track-name">${TRACKS[trackKey].name}</span>
+          </div>
+          <div class="track-progress"><strong>${completed}</strong> de <strong>${total}</strong> tareas completadas</div>
+        </div>
+        <div class="task-list" data-track-list="${trackKey}"></div>
+      `;
+      container.appendChild(section);
+
+      const list = section.querySelector('[data-track-list]');
+      trackTasks.forEach(function(task) {
+        const item = document.createElement('div');
+        let classes = ['task-item'];
+        if (completedTasks[task.id]) classes.push('completed');
+        if (task.critical) classes.push('is-critical');
+        if (task.milestone && !task.critical) classes.push('is-milestone');
+        item.className = classes.join(' ');
+        item.dataset.taskId = task.id;
+
+        let ownerClass = 'tag-owner-' + task.owner.toLowerCase();
+        if (task.owner === 'Mixto') ownerClass = 'tag-owner-mixed';
+
+        item.innerHTML = `
+          <div class="task-checkbox"></div>
+          <div class="task-content">
+            <div class="task-name">${task.name}</div>
+            <div class="task-meta">
+              <span class="task-tag ${ownerClass}">${task.owner}</span>
+              ${task.critical ? '<span class="task-tag tag-critical">Crítico</span>' : ''}
+              ${task.milestone ? '<span class="task-tag tag-milestone">Milestone</span>' : ''}
+              <span class="task-dates"><strong>${formatDateRange(task.start, task.end)}</strong></span>
+            </div>
+          </div>
+        `;
+        item.addEventListener('click', function() {
+          completedTasks[task.id] = !completedTasks[task.id];
+          saveToStorage(completedTasks);
+          renderTodo();
+        });
+        list.appendChild(item);
+      });
+    });
+  }
+
+  // ============ RENDER GANTT ============
+  function renderGantt() {
+    const container = document.getElementById('gantt-container');
+    container.innerHTML = '';
+
+    const colWidthPct = 100 / TOTAL_DAYS;
+
+    // HEADER with dates
+    const header = document.createElement('div');
+    header.className = 'gantt-header';
+    let headerHTML = '<div class="gantt-header-label">Tarea / Owner</div>';
+    headerHTML += '<div class="gantt-dates" style="grid-template-columns: repeat(' + TOTAL_DAYS + ', 1fr);">';
+    for (let i = 0; i < TOTAL_DAYS; i++) {
+      const d = new Date(RANGE_START);
+      d.setDate(RANGE_START.getDate() + i);
+      let cls = 'gantt-date';
+      if (isWeekend(d)) cls += ' is-weekend';
+      if (dateKey(d) === dateKey(TODAY)) cls += ' is-today';
+      if (dateKey(d) === dateKey(GOLIVE)) cls += ' is-golive';
+      headerHTML += `<div class="${cls}">${formatDateShort(d)}<span class="day-num">${d.getDate()}</span></div>`;
+    }
+    headerHTML += '</div>';
+    header.innerHTML = headerHTML;
+    container.appendChild(header);
+
+    // TRACKS
+    Object.keys(TRACKS).forEach(function(trackKey) {
+      if (!activeTracks.has(trackKey)) return;
+
+      // Track separator
+      const sep = document.createElement('div');
+      sep.className = 'gantt-track-separator';
+      sep.innerHTML = `
+        <div class="gantt-track-separator-label">
+          <span class="gantt-track-separator-letter">${trackKey}</span>
+          <span>${TRACKS[trackKey].name}</span>
+        </div>
+        <div class="gantt-track-separator-bg"></div>
+      `;
+      container.appendChild(sep);
+
+      // Tasks of this track
+      const trackTasks = TASKS.filter(function(t) { return t.track === trackKey; });
+      trackTasks.forEach(function(task) {
+        const row = document.createElement('div');
+        row.className = 'gantt-row';
+        row.dataset.taskId = task.id;
+
+        const taskStart = parseDate(task.start);
+        const taskEnd = parseDate(task.end);
+        const startIdx = dayIndex(taskStart);
+        const endIdx = dayIndex(taskEnd);
+        const span = endIdx - startIdx + 1;
+        const leftPct = startIdx * colWidthPct;
+        const widthPct = span * colWidthPct;
+
+        let barClasses = ['gantt-bar', TRACKS[trackKey].class];
+        if (completedTasks[task.id]) barClasses.push('completed');
+        if (task.milestone) barClasses.push('is-milestone');
+        if (task.milestone && task.critical) barClasses.push('is-milestone-critical');
+
+        // Build weekend overlays for this row
+        let weekendHTML = '';
+        for (let i = 0; i < TOTAL_DAYS; i++) {
+          const d = new Date(RANGE_START);
+          d.setDate(RANGE_START.getDate() + i);
+          if (isWeekend(d)) {
+            weekendHTML += `<div class="weekend-overlay" style="left: ${i * colWidthPct}%; width: ${colWidthPct}%;"></div>`;
+          }
+        }
+
+        const todayPct = dayIndex(TODAY) * colWidthPct + colWidthPct / 2;
+        const golivePct = dayIndex(GOLIVE) * colWidthPct + colWidthPct / 2;
+
+        const ownerLabel = task.owner === 'Mixto' ? 'ZUMA + Spicy' : task.owner;
+
+        let barStyle = '';
+        if (task.milestone) {
+          barStyle = `left: calc(${leftPct + colWidthPct/2}% - 14px);`;
+        } else {
+          barStyle = `left: ${leftPct}%; width: ${widthPct}%;`;
+        }
+
+        row.innerHTML = `
+          <div class="gantt-task-label">
+            <div class="task-color-bar" style="background:${TRACKS[trackKey].color};"></div>
+            <div class="task-text">
+              <div class="task-text-name">${task.name}</div>
+              <div class="task-text-owner">${ownerLabel} · ${formatDateRange(task.start, task.end)}</div>
+            </div>
+          </div>
+          <div class="gantt-bar-area">
+            ${weekendHTML}
+            <div class="gantt-marker today" style="left: ${todayPct}%;"></div>
+            <div class="gantt-marker golive" style="left: ${golivePct}%;"></div>
+            <div class="${barClasses.join(' ')}" style="${barStyle}">
+              <span class="gantt-bar-text">${task.milestone ? '◆' : task.name}</span>
+            </div>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    });
+  }
+
+  // ============ VIEW SWITCHING ============
+  document.querySelectorAll('.view-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.view-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      const view = btn.dataset.view;
+      document.querySelectorAll('.view-section').forEach(function(s) { s.classList.remove('active'); });
+      document.getElementById('view-' + view).classList.add('active');
+      if (view === 'gantt') renderGantt();
+    });
+  });
+
+  // ============ TRACK FILTER ============
+  document.querySelectorAll('.track-chip').forEach(function(chip) {
+    chip.addEventListener('click', function() {
+      const track = chip.dataset.track;
+      if (track === 'all') {
+        activeTracks = new Set(['A','B','C','D','E','F','G']);
+      } else {
+        // Toggle behavior
+        const allActive = activeTracks.size === 7;
+        if (allActive) {
+          activeTracks = new Set([track]);
+        } else if (activeTracks.has(track) && activeTracks.size === 1) {
+          activeTracks = new Set(['A','B','C','D','E','F','G']);
+        } else if (activeTracks.has(track)) {
+          activeTracks.delete(track);
+          if (activeTracks.size === 0) activeTracks = new Set(['A','B','C','D','E','F','G']);
+        } else {
+          activeTracks.add(track);
+        }
+      }
+      updateTrackChips();
+      renderTodo();
+      if (document.getElementById('view-gantt').classList.contains('active')) {
+        renderGantt();
+      }
+    });
+  });
+
+  function updateTrackChips() {
+    document.querySelectorAll('.track-chip').forEach(function(chip) {
+      const track = chip.dataset.track;
+      if (track === 'all') {
+        chip.classList.toggle('inactive', activeTracks.size !== 7);
+      } else {
+        chip.classList.toggle('inactive', !activeTracks.has(track));
+      }
+    });
+  }
+
+  // INITIAL RENDER
+  updateTrackChips();
+  renderTodo();
+</script>
+
+</body>
+</html>
